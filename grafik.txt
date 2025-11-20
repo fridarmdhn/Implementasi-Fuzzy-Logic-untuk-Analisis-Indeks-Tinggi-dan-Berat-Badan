@@ -1,0 +1,68 @@
+!pip install -U scikit-fuzzy
+
+import numpy as np
+import skfuzzy as fuzz
+from skfuzzy import control as ctrl
+
+start = 0
+stop = 200
+step = 0.1
+
+objrating = ctrl.Antecedent(np.arange(start, stop, step), 'tinggi badan')
+score = ctrl.Antecedent(np.arange(start, stop, step), 'berat badan')
+resqual = ctrl.Consequent(np.arange(start, stop, step), 'resqual')
+
+objrating['pendek'] = fuzz.trapmf(objrating.universe, [0, 0, 150, 165])
+objrating['normal'] = fuzz.trimf(objrating.universe, [150, 165, 180])
+objrating['tinggi'] = fuzz.trapmf(objrating.universe, [165, 180, 200,200])
+
+score['kurus'] = fuzz.trapmf(score.universe, [0, 0, 40, 50])
+score['normal'] = fuzz.trimf(score.universe, [40, 50, 60])
+score['gemuk'] = fuzz.trapmf(score.universe, [50, 60, 100,100])
+
+resqual['perlu vitamin'] = fuzz.trapmf(resqual.universe, [0, 0, 40, 50])
+resqual['bisa di vaksin'] = fuzz.trimf(resqual.universe, [40, 50, 60])
+resqual['perlu olahraga'] = fuzz.trapmf(resqual.universe, [50, 60, 100,100])
+
+rule1 = ctrl.Rule(objrating['pendek'] & score['kurus'], resqual['perlu vitamin'])
+rule2 = ctrl.Rule(objrating['pendek'] & score['normal'], resqual['perlu vitamin'])
+rule3 = ctrl.Rule(objrating['pendek'] & score['gemuk'], resqual['perlu olahraga'])
+rule4 = ctrl.Rule(objrating['normal'] & score['kurus'], resqual['perlu vitamin'])
+rule5 = ctrl.Rule(objrating['normal'] & score['normal'], resqual['bisa di vaksin'])
+rule6 = ctrl.Rule(objrating['normal'] & score['gemuk'], resqual['bisa di vaksin'])
+rule7 = ctrl.Rule(objrating['tinggi'] & score['kurus'], resqual['bisa di vaksin'])
+rule8 = ctrl.Rule(objrating['tinggi'] & score['normal'], resqual['perlu olahraga'])
+rule9 = ctrl.Rule(objrating['tinggi'] & score['gemuk'], resqual['perlu olahraga'])
+
+design_ctrl = ctrl.ControlSystem([rule1, rule2, rule3, rule4, rule5, rule6, rule7, rule8, rule9])
+design = ctrl.ControlSystemSimulation(design_ctrl)
+
+input_data = np.array([
+    [110.00, 40.00],
+    [110.00, 50.00],
+    [110.00, 60.00],
+    [165.00, 40.00],
+    [165.00, 50.00],
+    [165.00, 60.00],
+    [180.00, 40.00],
+    [180.00, 50.00],
+    [180.00, 60.00]
+
+])
+
+predicted_output = []
+
+for data in input_data:
+  design.input['tinggi badan'] = data[0]
+  design.input['berat badan'] = data[1]
+  design.compute()
+  predicted_output.append(design.output['resqual'])
+
+
+print(f'Design values : {predicted_output}')
+
+objrating.view()
+score.view()
+resqual.view()
+
+https://colab.research.google.com/drive/1QbC3OlixYtsAYjYn2pFuR54ZjT16RgCv
